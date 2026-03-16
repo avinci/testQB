@@ -1,0 +1,9 @@
+{
+  "type": "event_callback",
+  "event_id": "Ev0123456789",
+  "event": {
+    "type": "message",
+    "text": "hello"
+  },
+  "token": "test_token"
+}

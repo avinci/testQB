@@ -1,0 +1,12 @@
+{
+  "id": "evt_test_123",
+  "object": "event",
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_test_123",
+      "amount": 2000,
+      "currency": "usd"
+    }
+  }
+}
