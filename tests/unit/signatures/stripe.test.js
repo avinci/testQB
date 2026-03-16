@@ -34,7 +34,6 @@ describe('POST /webhooks/stripe', () => {
     vi.clearAllMocks();
 
     process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret';
-    process.env.STRIPE_API_KEY = 'sk_test_dummy';
 
     req = {
       rawBody: Buffer.from(JSON.stringify({ id: 'evt_test_123', type: 'payment_intent.succeeded' })),
@@ -60,7 +59,6 @@ describe('POST /webhooks/stripe', () => {
 
   afterEach(() => {
     delete process.env.STRIPE_WEBHOOK_SECRET;
-    delete process.env.STRIPE_API_KEY;
   });
 
   it('returns 200 and calls storeEvent when signature is valid', async () => {
@@ -93,6 +91,18 @@ describe('POST /webhooks/stripe', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it('returns 500 when STRIPE_WEBHOOK_SECRET is not set', async () => {
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Webhook not configured' });
+    expect(req.log.error).toHaveBeenCalled();
+    expect(storeEvent).not.toHaveBeenCalled();
+    expect(constructEvent).not.toHaveBeenCalled();
+  });
+
   it('returns 401 when constructEvent throws (invalid signature)', async () => {
     constructEvent.mockImplementationOnce(() => {
       throw new Error('No signatures found matching the expected signature for payload.');
@@ -104,6 +114,7 @@ describe('POST /webhooks/stripe', () => {
     expect(res.json).toHaveBeenCalledWith({ error: 'Invalid signature' });
     expect(storeEvent).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
+    expect(req.log.warn).toHaveBeenCalledWith({ provider: 'stripe' }, 'stripe signature verification failed');
   });
 
   it('calls next(err) when storeEvent throws (500 path)', async () => {

@@ -5,6 +5,7 @@ import express from 'express';
  * Mount this on /webhooks/* routes before route handlers.
  */
 const rawBody = express.json({
+  limit: '1mb',
   verify(req, _res, buf) {
     req.rawBody = buf;
   },

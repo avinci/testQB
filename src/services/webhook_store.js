@@ -21,8 +21,8 @@ export async function storeEvent({ provider, eventType, externalId, payload, hea
     provider,
     eventType ?? null,
     externalId ?? null,
-    JSON.stringify(payload),
-    headers ? JSON.stringify(headers) : null,
+    payload,
+    headers ?? null,
   ];
 
   const result = await query(sql, params);

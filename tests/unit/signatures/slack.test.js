@@ -160,6 +160,30 @@ describe('POST /webhooks/slack', () => {
     expect(storeEvent).not.toHaveBeenCalled();
   });
 
+  it('returns 401 when timestamp is NaN', async () => {
+    const nanTimestamp = 'not-a-number';
+    const bodyObj = { type: 'event_callback', event_id: 'Ev123', event: { type: 'message' } };
+    // Compute signature using the NaN string as the timestamp component
+    req = makeReq(bodyObj, nanTimestamp);
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Request timestamp too old' });
+    expect(storeEvent).not.toHaveBeenCalled();
+  });
+
+  it('returns 400 when url_verification is missing challenge field', async () => {
+    const bodyObj = { type: 'url_verification', token: 'test' };
+    req = makeReq(bodyObj, freshTimestamp);
+
+    await handler(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: 'Missing challenge' });
+    expect(storeEvent).not.toHaveBeenCalled();
+  });
+
   it('stores event and returns 200 for event_callback type', async () => {
     const bodyObj = {
       type: 'event_callback',

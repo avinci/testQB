@@ -41,8 +41,8 @@ describe('storeEvent', () => {
     expect(params[0]).toBe('stripe');
     expect(params[1]).toBe('payment_intent.succeeded');
     expect(params[2]).toBe('evt_test_123');
-    expect(params[3]).toBe(JSON.stringify(opts.payload));
-    expect(params[4]).toBe(JSON.stringify(opts.headers));
+    expect(params[3]).toEqual(opts.payload);
+    expect(params[4]).toEqual(opts.headers);
   });
 
   it('passes null for eventType and externalId when they are undefined (nullish coalescing)', async () => {

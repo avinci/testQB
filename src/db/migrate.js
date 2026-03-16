@@ -67,7 +67,12 @@ async function migrate() {
   }
 }
 
-migrate().catch((err) => {
-  logger.error({ err }, 'migration runner failed');
-  process.exit(1);
-});
+const isMainModule = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMainModule) {
+  migrate().catch((err) => {
+    logger.error({ err }, 'migration runner failed');
+    process.exit(1);
+  });
+}
+
+export { migrate };

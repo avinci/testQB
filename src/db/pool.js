@@ -1,9 +1,14 @@
 import pg from 'pg';
+import logger from '../logger.js';
 
 const { Pool } = pg;
 
 export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+});
+
+pool.on('error', (err) => {
+  logger.error({ err }, 'unexpected idle client error');
 });
 
 /**
