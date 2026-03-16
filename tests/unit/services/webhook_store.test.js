@@ -5,6 +5,18 @@ vi.mock('../../../src/db/pool.js', () => ({
   query: vi.fn(),
 }));
 
+// Mock the dispatcher so storeEvent's fire-and-forget call doesn't trigger real dispatch
+vi.mock('../../../src/services/webhook_dispatcher.js', () => ({
+  dispatchEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+// Mock pino so logger import doesn't break
+vi.mock('pino', () => {
+  const noop = () => {};
+  const silentLogger = { trace: noop, debug: noop, info: noop, warn: noop, error: noop, fatal: noop, child() { return silentLogger; } };
+  return { default: () => silentLogger };
+});
+
 import { query } from '../../../src/db/pool.js';
 import { storeEvent } from '../../../src/services/webhook_store.js';
 

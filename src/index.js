@@ -6,6 +6,7 @@ import requestLogger from './middleware/request_logger.js';
 import stripeRouter from './routes/stripe.js';
 import githubRouter from './routes/github.js';
 import slackRouter from './routes/slack.js';
+import subscriptionsRouter from './routes/subscriptions.js';
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use(requestLogger);
 app.use('/webhooks/stripe', stripeRouter);
 app.use('/webhooks/github', githubRouter);
 app.use('/webhooks/slack', slackRouter);
+app.use('/api/subscriptions', subscriptionsRouter);
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });

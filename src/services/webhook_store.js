@@ -1,4 +1,6 @@
 import { query } from '../db/pool.js';
+import { dispatchEvent } from './webhook_dispatcher.js';
+import logger from '../logger.js';
 
 /**
  * Persist a webhook event to the database.
@@ -26,5 +28,17 @@ export async function storeEvent({ provider, eventType, externalId, payload, hea
   ];
 
   const result = await query(sql, params);
-  return result.rows[0];
+  const row = result.rows[0];
+
+  // Fire outbound webhook dispatch asynchronously (fire-and-forget).
+  // dispatchEvent never throws, so this is safe.
+  dispatchEvent({
+    eventId: row.id,
+    eventType: eventType ?? null,
+    payload,
+  }).catch((err) => {
+    logger.error({ err }, 'unexpected dispatchEvent error');
+  });
+
+  return row;
 }
