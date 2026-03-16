@@ -58,15 +58,19 @@ async function deliverToSubscription(subscription, { eventId, eventType, payload
       error: null,
     });
   } catch (err) {
-    await recordDelivery({
-      subscriptionId: subscription.id,
-      eventId,
-      statusCode: null,
-      success: false,
-      responseBody: null,
-      durationMs: Date.now() - startMs,
-      error: err.message,
-    });
+    try {
+      await recordDelivery({
+        subscriptionId: subscription.id,
+        eventId,
+        statusCode: null,
+        success: false,
+        responseBody: null,
+        durationMs: Date.now() - startMs,
+        error: err.message,
+      });
+    } catch (recordErr) {
+      logger.error({ err: recordErr, originalErr: err.message, subscriptionId: subscription.id }, 'failed to record delivery error');
+    }
   }
 }
 
@@ -100,12 +104,9 @@ export async function dispatchEvent({ eventId, eventType, payload }) {
       )
     );
 
-    const succeeded = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.filter((r) => r.status === 'rejected').length;
-
     logger.info(
-      { eventId, eventType, total: subscriptions.length, succeeded, failed },
-      'webhook_dispatcher: dispatch complete'
+      { eventId, subscriptionCount: subscriptions.length, settledCount: results.length },
+      'outbound webhook dispatch complete'
     );
   } catch (err) {
     logger.error(

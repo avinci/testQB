@@ -19,6 +19,7 @@ vi.mock('pino', () => {
 
 import { query } from '../../../src/db/pool.js';
 import { storeEvent } from '../../../src/services/webhook_store.js';
+import { dispatchEvent } from '../../../src/services/webhook_dispatcher.js';
 
 describe('storeEvent', () => {
   beforeEach(() => {
@@ -118,5 +119,26 @@ describe('storeEvent', () => {
         headers: {},
       }),
     ).rejects.toThrow('connection refused');
+  });
+
+  it('should fire dispatchEvent after storing the event', async () => {
+    const fakeRow = { id: 'event-uuid-123', created_at: new Date().toISOString() };
+    query.mockResolvedValueOnce({ rows: [fakeRow] });
+
+    const opts = {
+      provider: 'stripe',
+      eventType: 'payment_intent.succeeded',
+      externalId: 'ext-1',
+      payload: { type: 'payment_intent.succeeded' },
+      headers: {},
+    };
+
+    await storeEvent(opts);
+
+    expect(dispatchEvent).toHaveBeenCalledWith({
+      eventId: fakeRow.id,
+      eventType: opts.eventType,
+      payload: opts.payload,
+    });
   });
 });
