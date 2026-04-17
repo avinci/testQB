@@ -5,8 +5,21 @@ vi.mock('../../../src/db/pool.js', () => ({
   query: vi.fn(),
 }));
 
+// Mock the dispatcher so storeEvent's fire-and-forget call doesn't trigger real dispatch
+vi.mock('../../../src/services/webhook_dispatcher.js', () => ({
+  dispatchEvent: vi.fn().mockResolvedValue(undefined),
+}));
+
+// Mock pino so logger import doesn't break
+vi.mock('pino', () => {
+  const noop = () => {};
+  const silentLogger = { trace: noop, debug: noop, info: noop, warn: noop, error: noop, fatal: noop, child() { return silentLogger; } };
+  return { default: () => silentLogger };
+});
+
 import { query } from '../../../src/db/pool.js';
 import { storeEvent } from '../../../src/services/webhook_store.js';
+import { dispatchEvent } from '../../../src/services/webhook_dispatcher.js';
 
 describe('storeEvent', () => {
   beforeEach(() => {
@@ -106,5 +119,26 @@ describe('storeEvent', () => {
         headers: {},
       }),
     ).rejects.toThrow('connection refused');
+  });
+
+  it('should fire dispatchEvent after storing the event', async () => {
+    const fakeRow = { id: 'event-uuid-123', created_at: new Date().toISOString() };
+    query.mockResolvedValueOnce({ rows: [fakeRow] });
+
+    const opts = {
+      provider: 'stripe',
+      eventType: 'payment_intent.succeeded',
+      externalId: 'ext-1',
+      payload: { type: 'payment_intent.succeeded' },
+      headers: {},
+    };
+
+    await storeEvent(opts);
+
+    expect(dispatchEvent).toHaveBeenCalledWith({
+      eventId: fakeRow.id,
+      eventType: opts.eventType,
+      payload: opts.payload,
+    });
   });
 });
